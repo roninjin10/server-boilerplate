@@ -21,6 +21,7 @@
   "publishConfig": {
     "access": "public"
   },
+  "packageManager": "pnpm@7.33.7",
   "scripts": {
     "typecheck": "tsc --noEmit",
     "envSchema": "ts-node src/scripts/envSchema.ts",
