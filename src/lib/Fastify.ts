@@ -3,6 +3,7 @@ import { fastifyTRPCPlugin } from '@trpc/server/adapters/fastify'
 import type { AnyRouterDef } from '@trpc/server/dist/core/router'
 import fastify from 'fastify'
 import metricsPlugin from 'fastify-metrics'
+import { Registry } from 'prom-client'
 import * as trpcPlayground from 'trpc-playground/handlers/fastify'
 
 export interface ServerOptions {
@@ -66,7 +67,18 @@ export class Fastify {
    * Registers metrics on fastify server
    */
   public readonly registerMetrics = async (endpoint = '/metrics') => {
-    await this.server.register(metricsPlugin, { endpoint })
+    // Each listener owns its metrics, even when multiple servers share a process.
+    const registry = new Registry()
+    await this.server.register(metricsPlugin, {
+      endpoint,
+      defaultMetrics: { enabled: true, register: registry },
+      routeMetrics: {
+        overrides: {
+          histogram: { registers: [registry] },
+          summary: { registers: [registry] },
+        },
+      },
+    })
   }
 
   /**
