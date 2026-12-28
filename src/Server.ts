@@ -35,8 +35,10 @@ export class Server {
      *
      * @dependencyinjection
      */
-    private readonly fastifyServer: Fastify | undefined = undefined,
+    private readonly injectedServer: Fastify | undefined = undefined,
   ) {}
+
+  private fastifyServer: Fastify | undefined
 
   /**
    * Starts the server
@@ -49,8 +51,10 @@ export class Server {
   /**
    * stops the server
    */
-  public readonly stop = () => {
-    return this.fastifyServer?.stop()
+  public readonly stop = async () => {
+    if (!this.fastifyServer) return
+    await this.fastifyServer.stop()
+    this.fastifyServer = undefined
   }
 
   /**
@@ -60,6 +64,11 @@ export class Server {
    */
   private readonly init = async () => {
     if (this.fastifyServer) {
+      return this.fastifyServer
+    }
+
+    if (this.injectedServer) {
+      this.fastifyServer = this.injectedServer
       return this.fastifyServer
     }
 
@@ -76,6 +85,7 @@ export class Server {
       this.env.TRPC_PLAYGROUND_ENDPOINT,
     )
 
+    this.fastifyServer = fastifyServer
     return fastifyServer
   }
 }

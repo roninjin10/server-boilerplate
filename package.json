@@ -30,7 +30,7 @@
     "kill": "npx kill-port 7300",
     "start": "nodemon src/scripts/run.ts",
     "serve": "node scripts/run/dist/roninjin10-example-server-scripts-run.cjs.js",
-    "test": "echo 'No tests implemented'",
+    "test": "node --require ts-node/register --test test/server.test.cjs",
     "lint": "eslint \"**/*.{ts,tsx}\" --fix && prettier \"src/**/*.{ts,tsx}\" --write",
     "lint:check": "eslint \"**/*.{ts,tsx}\" && prettier --check \"src/**/*.{ts,tsx}\""
   },

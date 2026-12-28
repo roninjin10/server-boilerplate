@@ -12,18 +12,22 @@ Note: This boilerplate can work as an external facing API if using Open API as d
 
 ## Getting started
 
-1. Install the required prereqs
+Use Node.js 18 (see [`.nvmrc`](./.nvmrc)) and pnpm 7. From the repository root, install the dependencies, inspect the environment defaults and start the development server.
 
-- requires node 18 (recomend using [nvm](https://github.com/nvm-sh/nvm))
-- requires pnpm `node install -g pnpm`
+```bash
+npm install -g pnpm@7
+pnpm install
+pnpm envSchema
+pnpm start
+```
 
-2. View env options `pnpm envSchema`
+Open the [tRPC playground](http://localhost:7300/docs) and run the `hello` query with this input.
 
-3. Start the server `pnpm start`
+```json
+{ "name": "Ada" }
+```
 
-4. View the docs/playground at [localhost:7300](http://localhost:7300)
-
-5. Try making a change to the hello route at [HelloRoute.ts](https://github.com/roninjin10/server-boilerplate/blob/main/src/routes/HelloRoute.ts)
+The result is `{ "message": "Hello Ada" }`. Edit [`HelloRoute.ts`](./src/routes/HelloRoute.ts) and run the query again after the server restarts.
 
 ## Technologies
 
@@ -49,7 +53,7 @@ Typescript allows javascript code to be statically analyzed based on it's types.
 
 This boilerplate heavily optimizes for typesafety with other tools such as Zod, TRPC, and Prisma.
 
-Note we do not compile our code with typescript as typechecking can be slow as projects grow and instead do typechecking seperately as a lint step with `yarn typecheck` while using babel to compile the code faster
+Note we do not compile our code with typescript as typechecking can be slow as projects grow and instead do typechecking seperately as a lint step with `pnpm typecheck` while using babel to compile the code faster
 
 Typescript is configured in [tsconfig](https://github.com/roninjin10/server-boilerplate/blob/main/tsconfig.json)
 
@@ -59,7 +63,7 @@ The current typescript config is the most strict typescript config possible. Eve
 
 TRPC is the easiest way to build robust typesafe APIs for typescript clients. https://trpc.io
 
-Trpc is wrapped internally at [`src/utils/Trpc.ts`](https://github.com/roninjin10/server-boilerplate/blob/main/src/utils/Trpc.ts)
+The [tRPC wrapper](./src/lib/Trpc.ts) configures SuperJSON and exposes the router and procedure builders.
 
 <figure>
     <img src="https://assets.trpc.io/www/v10/v10-dark-landscape.gif" alt="Demo" />
@@ -72,9 +76,7 @@ Trpc is wrapped internally at [`src/utils/Trpc.ts`](https://github.com/roninjin1
 
 ### tRPC playground
 
-Docs for all trpc routes along with a playground are automatically served at /playground. https://github.com/sachinraja/trpc-playground
-
-Trpc playground is configured by the server in [`src/Server.ts`](https://github.com/roninjin10/server-boilerplate/blob/main/src/Server.ts#l30)
+The [tRPC playground](http://localhost:7300/docs) lists the registered routes. [`Server.ts`](./src/Server.ts) passes `TRPC_PLAYGROUND_ENDPOINT` from [`Env.ts`](./src/Env.ts) to the Fastify wrapper. Set it to an empty string to disable the playground.
 
 <img width="1724" alt="image" src="https://user-images.githubusercontent.com/35039927/210158427-06161895-088f-4519-8b05-2cfcd77cd655.png">
 
@@ -82,13 +84,13 @@ Trpc playground is configured by the server in [`src/Server.ts`](https://github.
 
 Fastify is a highly peformant server that replaces express. With minor modifications this server will work with express, aws lambdas, next.js or any other way of using the trpc server that trpc supports. https://www.fastify.io/.
 
-Fastify is wrapped at [`src/utils/Fastify.ts](https://github.com/roninjin10/server-boilerplate/blob/main/src/utils/Fastify.ts)
+The [Fastify wrapper](./src/lib/Fastify.ts) registers tRPC, the playground and metrics.
 
 ### Fastify Metrics
 
 Metrics for all routes are automatically served at /metrics. https://github.com/SkeLLLa/fastify-metrics
 
-Metrics are configured by server in [`src/Server.ts`](https://github.com/roninjin10/server-boilerplate/blob/main/src/Server.ts#L30)
+[`Server.ts`](./src/Server.ts) enables metrics during initialization.
 
 ### Prisma
 
@@ -186,35 +188,22 @@ npx prisma
 
 ## Architecture
 
-The architecture is very simple
-
-1. The Server class is the server and has an Api
-2. The Api class is the api and has routes
-3. The routes class are routes and they have TRPC route handlers
+[`Server`](./src/Server.ts) starts Fastify and mounts the [`Api` router](./src/api/Api.ts) at `/api` by default. Each route defines a procedure and its input schema.
 
 ### Folder structure
 
-The [`src folder`](https://github.com/roninjin10/server-boilerplate/tree/main/src) has Api.ts, Server.ts, and the main index.ts folder. Utils live in [`utils`](https://github.com/roninjin10/server-boilerplate/tree/main/src/utils) and routes live in [`routes`](https://github.com/roninjin10/server-boilerplate/tree/main/src/routes).
+- [`src/index.ts`](./src/index.ts) exports the server and the `AppRouter` type.
+- [`src/api`](./src/api) assembles the router from procedures in [`src/routes`](./src/routes).
+- [`src/lib`](./src/lib) contains the [Fastify](./src/lib/Fastify.ts) and [tRPC](./src/lib/Trpc.ts) wrappers and environment helpers.
+- [`src/scripts`](./src/scripts) contains the startup and environment schema commands.
 
 ### Dependency Injection
 
 This boilerplate makes heavy use of [`dependency injection`](https://www.reddit.com/r/csharp/comments/ru9chz/can_you_explain_what_dependency_injection_is/) to make testing easier and dependencies explicit, and the server more modular and a simple architecture that scales to being usable by larger teams.
 
-### Server
+### Adding a route
 
-The [`Server`](https://github.com/roninjin10/server-boilerplate/blob/main/src/Server.ts) class is the main entrypoint to the server. It starts a Fastify server and initializes it with a TRPC api.
-
-### API
-
-The [`Api`](https://github.com/roninjin10/server-boilerplate/blob/main/src/Api.ts) class is where new routes are registered. THe API itself is a route that handles /api/ and it's routes can optionally have nested routes.
-
-### Routes
-
-For most tasks, you will only need to create or touch routes. All routes are in the [`src/routes`](https://github.com/roninjin10/server-boilerplate/tree/main/src/routes) folder.
-
-Routes are set up to be scalable to larger teams and support nested apis/routes.
-
-For an example of defining a route checkout [`src/routes/hello.ts`](https://github.com/roninjin10/server-boilerplate/blob/main/src/routes/hello.ts). The route is registered on the api at `src/Api.ts`.
+Follow [`src/routes/HelloRoute.ts`](./src/routes/HelloRoute.ts) to define a route name, validate the input with Zod and return a response from the query handler. Then register the route in [`src/api/Api.ts`](./src/api/Api.ts). The `hello` example creates a `HelloRoute` instance and maps `this.helloRoute.name` to `this.helloRoute.handler` in the router.
 
 ### Env
 
